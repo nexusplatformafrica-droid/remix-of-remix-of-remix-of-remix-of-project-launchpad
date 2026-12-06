@@ -17,6 +17,7 @@ import type { CatalogItem } from "@/lib/moviebox";
 import { heroHref, loadHeroSlides } from "@/lib/hero";
 import { watchSlug } from "@/lib/watch-links";
 import { MovieBoxFeed } from "@/components/youku/MovieBoxFeed";
+import { SiteFooter } from "@/components/youku/SiteFooter";
 import { vjInfo } from "@/lib/vj";
 
 type HeroCard = { id: string; title: string; image: string | null; watchId?: string | undefined; href: string; vj?: string | null | undefined; promo: boolean; meta: string };
@@ -307,6 +308,7 @@ function HomePage() {
           <MovieBoxFeed />
         </main>
 
+        <SiteFooter />
       </div>
       <MobileNav />
       <AppDownloadBanner />

@@ -4,6 +4,7 @@ import { Crown } from "lucide-react";
 import { Sidebar } from "@/components/youku/Sidebar";
 import { TopBar } from "@/components/youku/TopBar";
 import { MobileNav } from "@/components/youku/MobileNav";
+import { SiteFooter } from "@/components/youku/SiteFooter";
 import { DEFAULT_PLANS, money, type PlansSetting } from "@/lib/admin";
 
 const TITLE = "MOVIE MAX Membership Plans & Prices — Watch Translated Movies in Uganda";
@@ -77,6 +78,7 @@ function PlansPage() {
           {group("VIP", plans.vip)}
           {group("SVIP Premium", plans.svip)}
         </main>
+        <SiteFooter />
       </div>
       <MobileNav />
     </div>

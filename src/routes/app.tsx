@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { desktopSetup } from "@/components/youku/InstallAppButton";
 import movieMaxLogo from "@/assets/moviemax-logo.png";
 import { APP_PREVIEWS, ANDROID_STEPS, WINDOWS_STEPS, PhoneDevice, DesktopDevice, TvDevice } from "@/components/app-page/Mockups";
+import { SiteFooter } from "@/components/youku/SiteFooter";
 
 export const Route = createFileRoute("/app")({
   head: () => ({
@@ -25,6 +26,7 @@ function StepNo({ n }: { n: number }) {
 
 function AppPage() {
   return (
+    <>
     <main className="-mt-7 min-h-screen w-full overflow-x-clip bg-background pb-20 text-foreground lg:mt-0">
       <header className="sticky top-0 z-30 flex w-full items-center justify-between border-b border-border/70 bg-background/90 px-4 py-3 backdrop-blur sm:px-6 lg:px-10">
         <Link to="/" className="flex items-center gap-2.5 text-sm font-bold text-foreground">
@@ -166,5 +168,7 @@ function AppPage() {
         </div>
       </section>
     </main>
+    <SiteFooter />
+    </>
   );
 }
