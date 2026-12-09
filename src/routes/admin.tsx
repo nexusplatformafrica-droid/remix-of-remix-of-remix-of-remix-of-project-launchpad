@@ -36,6 +36,9 @@ export const Route = createFileRoute("/admin")({
     await auth.authStateReady();
     const user = auth.currentUser;
     if (!user) throw redirect({ to: "/", replace: true });
+    // The main admin gets in without a role read, so a Firestore quota outage can't lock them out.
+    const { isAdminEmail } = await import("@/lib/admin-identity");
+    if (isAdminEmail(user.email)) return;
     const { data, error } = await fdb.from("user_roles").select("*").eq("user_id", user.uid).maybeSingle();
     if (error || !assignedAdminRole(data?.role)) throw redirect({ to: "/", replace: true });
   },
