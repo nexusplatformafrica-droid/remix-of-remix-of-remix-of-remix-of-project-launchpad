@@ -1297,3 +1297,27 @@ export async function fetchAudioVariants(details: {
     (a, b) => Number(b.original) - Number(a.original) || a.language.localeCompare(b.language),
   );
 }
+
+/* ---------------- Real MovieBox browse filter (web BFF /subject/filter) ---------------- */
+
+export const MOVIEBOX_FILTERS = {
+  types: { movie: 1, series: 2, anime: 1006 } as Record<string, number>,
+  genres: ["Action", "Adventure", "Animation", "Biography", "Comedy", "Crime", "Documentary", "Drama", "Family", "Fantasy", "History", "Horror", "Music", "Musical", "Mystery", "Romance", "Sci-Fi", "Sport", "Thriller", "War", "Western"],
+  countries: ["United States", "United Kingdom", "Korea", "Japan", "China", "India", "Nigeria", "Philippines", "Thailand", "Indonesia", "France", "Spain", "Turkey", "Egypt", "Canada", "Other"],
+  sorts: ["ForYou", "Hottest", "Latest", "Rating"],
+};
+
+export async function fetchFiltered(opts: { type?: string; genre?: string; country?: string; year?: string; sort?: string; page?: number; perPage?: number }) {
+  const body: Record<string, unknown> = {
+    page: opts.page ?? 1,
+    perPage: opts.perPage ?? 24,
+    channelId: MOVIEBOX_FILTERS.types[opts.type ?? "movie"] ?? 1,
+    sort: opts.sort || "ForYou",
+  };
+  if (opts.genre) body.genre = opts.genre;
+  if (opts.country) body.country = opts.country;
+  if (opts.year) body.year = opts.year;
+  const data = await webRequest("POST", "/subject/filter", body);
+  const items = (data?.items ?? []).map(toItem).filter((i: CatalogItem | null): i is CatalogItem => !!i?.poster);
+  return { items, page: Number(data?.pager?.page ?? body.page), hasMore: !!data?.pager?.hasMore };
+}

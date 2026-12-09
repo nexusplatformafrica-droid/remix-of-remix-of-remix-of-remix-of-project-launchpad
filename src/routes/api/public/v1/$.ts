@@ -7,6 +7,8 @@ import {
   fetchMostTrending,
   fetchRelated,
   fetchSources,
+  fetchFiltered,
+  MOVIEBOX_FILTERS,
   getDetailPath,
   searchCatalog,
   type StreamSource,
@@ -17,6 +19,7 @@ import { cleanNaraboxTitle, type NaraboxItem } from "@/lib/narabox";
 import { listCollection } from "@/lib/firestore-rest";
 import { toEpisode, toTitle, type LuoTitle } from "@/lib/luo";
 import { checkApiAccess } from "@/lib/api-token";
+import { CATEGORIES, findCategory, isAdultItem } from "@/lib/categories";
 
 /**
  * MOVIE MAX public content API (read-only, JSON, CORS-open).
@@ -98,6 +101,34 @@ function sourceLinks(origin: string, id: string, se: number, ep: number, title: 
   };
 }
 
+const withLinks = <T extends { id: string }>(i: T, origin: string) => ({
+  ...i,
+  detailUrl: `${origin}/api/public/v1/moviebox/title/${i.id}`,
+  sourcesUrl: `${origin}/api/public/v1/moviebox/sources/${i.id}?se=0&ep=0`,
+});
+
+/** Our own site categories (same as the website sidebar), served from real MovieBox search. */
+async function categories(parts: string[], q: URLSearchParams, origin: string) {
+  const [slug] = parts;
+  const list = CATEGORIES.filter((c) => c.slug !== "home" && !c.adult);
+  if (!slug) return json(list.map((c) => ({ slug: c.slug, label: c.label, type: c.type ?? "all", url: `${origin}/api/public/v1/categories/${c.slug}?page=1` })), 86400);
+  const c = findCategory(slug);
+  if (!c || c.adult || c.slug === "home") throw new ApiError("Unknown category", 404);
+  const p = num(q.get("page"), 1, 1, 500);
+  if (c.type) {
+    // Typed categories (movies, series, TV) use MovieBox's real filter so pages are full.
+    const g = MOVIEBOX_FILTERS.genres.find((x) => x.toLowerCase() === c.keyword.toLowerCase());
+    const r = await fetchFiltered({ type: c.type, genre: g, sort: "Hottest", page: p, perPage: 24 });
+    return json({ category: c.slug, label: c.label, page: p, hasMore: r.hasMore, items: r.items.filter((i) => !isAdultItem(i)).map((i) => withLinks(i, origin)) }, 300);
+  }
+  const words = c.keywords?.length ? c.keywords : [c.keyword];
+  const word = words[(p - 1) % words.length]!;
+  const r: any = await searchCatalog(word, Math.floor((p - 1) / words.length) + 1);
+  const raw: any[] = Array.isArray(r) ? r : (r?.items ?? []);
+  const items = raw.filter((i) => !isAdultItem(i) && (!c.type || !i.type || i.type === c.type)).map((i) => withLinks(i, origin));
+  return json({ category: c.slug, label: c.label, page: p, items }, 300);
+}
+
 async function moviebox(parts: string[], q: URLSearchParams, origin: string) {
   const [action, rawId] = parts;
   switch (action) {
@@ -132,6 +163,28 @@ async function moviebox(parts: string[], q: URLSearchParams, origin: string) {
           .map((s) => sourceLinks(origin, id, se, ep, title, s, detailPath ?? undefined)),
         20,
       );
+    }
+    case "genres":
+    case "filters":
+      return json({ ...MOVIEBOX_FILTERS, types: Object.keys(MOVIEBOX_FILTERS.types), years: Array.from({ length: 40 }, (_, i) => String(new Date().getFullYear() - i)) }, 86400);
+    case "browse": {
+      const type = q.get("type") ?? "movie";
+      if (!(type in MOVIEBOX_FILTERS.types)) throw new ApiError("type must be movie, series or anime");
+      const pick = (k: string, list: string[]) => {
+        const v = (q.get(k) ?? "").trim();
+        if (!v) return undefined;
+        const hit = list.find((x) => x.toLowerCase() === v.toLowerCase());
+        if (!hit) throw new ApiError(`Invalid ${k}: see /moviebox/genres`);
+        return hit;
+      };
+      const year = q.get("year") ?? "";
+      if (year && !/^\d{4}$/.test(year)) throw new ApiError("Invalid year");
+      const r = await fetchFiltered({
+        type, genre: pick("genre", MOVIEBOX_FILTERS.genres), country: pick("country", MOVIEBOX_FILTERS.countries),
+        year: year || undefined, sort: pick("sort", MOVIEBOX_FILTERS.sorts),
+        page: num(q.get("page"), 1, 1, 10_000), perPage: num(q.get("per_page"), 24, 1, 48),
+      });
+      return json({ ...r, items: r.items.filter((i) => !isAdultItem(i)).map((i) => withLinks(i, origin)) }, 300);
     }
     case "related": {
       const id = digits(rawId, "id");
@@ -242,6 +295,12 @@ async function uploadDetail(id: string, origin: string) {
     }));
   return { ...upload(title, origin), episodes };
 }
+const hasGenre = (g: unknown, want: string | null) => {
+  const w = (want ?? "").trim().toLowerCase();
+  if (!w) return true;
+  const list = Array.isArray(g) ? g : String(g ?? "").split(/[,·]/);
+  return list.some((x) => String((x as any)?.name ?? x).trim().toLowerCase() === w);
+};
 function page<T>(items: T[], q: URLSearchParams) {
   const p = num(q.get("page"), 1, 1, 100_000);
   const per = num(q.get("per_page"), 50, 1, 500);
@@ -273,7 +332,7 @@ async function library(lang: (typeof LANGS)[number], parts: string[], q: URLSear
       : [];
     const meta = nb.status === "fulfilled" ? nb.value.meta : null;
     return json({
-      items: [...upItems, ...nbItems],
+      items: [...upItems, ...nbItems].filter((i) => hasGenre(i.genre, q.get("genre"))),
       page: p,
       perPage: per,
       total: (meta?.total ?? 0) + upItems.length,
@@ -285,7 +344,7 @@ async function library(lang: (typeof LANGS)[number], parts: string[], q: URLSear
     const term = (q.get("q") ?? "").toLowerCase().trim();
     const vj = (q.get("vj") ?? "").toLowerCase().trim();
     const filtered = list.filter(
-      (t) => (!term || t.title.toLowerCase().includes(term)) && (!vj || (t.vj ?? "").toLowerCase().includes(vj)),
+      (t) => (!term || t.title.toLowerCase().includes(term)) && (!vj || (t.vj ?? "").toLowerCase().includes(vj)) && hasGenre(t.genre, q.get("genre")),
     );
     return json(page(filtered.map((t) => upload(t, origin)), q), 120);
   }
@@ -383,7 +442,8 @@ function index(origin: string) {
     plans: `${origin}/developer`,
     endpoints: {
       search: `${b}/search?q=`,
-      moviebox: [`${b}/moviebox/home`, `${b}/moviebox/feed?page=0`, `${b}/moviebox/trending`, `${b}/moviebox/search?q=&page=1`, `${b}/moviebox/title/{id}`, `${b}/moviebox/sources/{id}?se=0&ep=0`, `${b}/moviebox/related/{id}`],
+      moviebox: [`${b}/moviebox/home`, `${b}/moviebox/feed?page=0`, `${b}/moviebox/trending`, `${b}/moviebox/search?q=&page=1`, `${b}/moviebox/title/{id}`, `${b}/moviebox/sources/{id}?se=0&ep=0`, `${b}/moviebox/related/{id}`, `${b}/moviebox/genres`, `${b}/moviebox/browse?type=movie|series|anime&genre=Action&country=&year=&sort=Hottest&page=1`],
+      categories: [`${b}/categories`, `${b}/categories/{slug}?page=1`],
       luganda: [`${b}/luganda?page=1`, `${b}/luganda/title/{id}`, `${b}/luganda/narabox?kind=movies&page=1`, `${b}/luganda/narabox/{movies|tv-shows}/{id}`, `${b}/luganda/catalog`],
       luo: [`${b}/luo?page=1`, `${b}/luo/title/{id}`],
       teso: [`${b}/teso?page=1`, `${b}/teso/title/{id}`],
@@ -414,6 +474,8 @@ export const Route = createFileRoute("/api/public/v1/$")({
           const res =
             area === "search"
               ? await search(url.searchParams, origin)
+              : area === "categories"
+                ? await categories(rest, url.searchParams, origin)
               : area === "moviebox"
                 ? await moviebox(rest, url.searchParams, origin)
                 : (LANGS as readonly string[]).includes(area)

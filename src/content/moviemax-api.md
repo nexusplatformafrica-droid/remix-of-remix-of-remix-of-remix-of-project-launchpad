@@ -56,6 +56,11 @@ Every JSON answer has the same envelope:
 | `/moviebox/title/{id}` | Full details: description, cast, seasons, country |
 | `/moviebox/sources/{id}?se=&ep=` | Every quality with play, download and subtitle links |
 | `/moviebox/related/{id}` | Similar titles |
+| `/moviebox/genres` | Real MovieBox filter values: types (movie, series, anime), genres, countries, years, sorts (ForYou, Hottest, Latest, Rating) |
+| `/moviebox/browse?type=series&genre=Comedy&country=Korea&year=2024&sort=Hottest&page=1&per_page=24` | Real MovieBox filtered browsing; each item has `detailUrl` and `sourcesUrl` |
+| `/categories` | MOVIE MAX categories (same as the website sidebar) |
+| `/categories/{slug}?page=1` | Titles in one MOVIE MAX category |
+| `/luganda`, `/luo`, `/teso` + `&genre=Action` | Filter our libraries by genre |
 | `/luganda?page=` | Luganda titles uploaded by MOVIE MAX admins |
 | `/luganda/title/{id}` | One uploaded Luganda title with episodes |
 | `/luganda/narabox?kind=movies&page=` | Luganda VJ catalog (movies or tv-shows), page by page |
