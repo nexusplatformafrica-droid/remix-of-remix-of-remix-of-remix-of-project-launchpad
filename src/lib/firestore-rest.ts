@@ -68,5 +68,13 @@ export async function listCollection(name: string, maxPages = 20): Promise<Recor
     throw e;
   }
   cache.set(name, { at: Date.now(), rows });
+  if (isMovieCollection(name) && typeof window === "undefined") {
+    try {
+      const { backfillMovieCollection } = await import("./database-migration.server");
+      await backfillMovieCollection(name, rows);
+    } catch (e) {
+      console.error("movie backfill", e);
+    }
+  }
   return rows;
 }

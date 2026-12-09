@@ -37,3 +37,20 @@ export async function copyDatabasePage(collection: keyof typeof tables, cursor: 
   }
   return { cursor: cursorOut, copied: rows.length, complete: !cursorOut };
 }
+/**
+ * Self-healing cutover: when a full Firestore read of uploaded movies succeeds,
+ * copy it into the main database and mark it complete, so later reads stop
+ * using the Firestore daily quota. Existing database rows always win.
+ */
+export async function backfillMovieCollection(collection: "media" | "episodes", rows: Record<string, unknown>[]) {
+
+  const client = databaseClient(true);
+  const records = rows.map(({ id, ...data }) => ({ id: String(id), data, deleted: false }));
+  for (let i = 0; i < records.length; i += 300) {
+    const { error } = await client.from(tables[collection]).upsert(records.slice(i, i + 300), { ignoreDuplicates: true });
+    if (error) throw new Error("backfill failed");
+  }
+  const { count, error } = await client.from(tables[collection]).select("id", { count: "exact", head: true });
+  if (error || (count ?? 0) < records.length) throw new Error("backfill not verified");
+  await client.from("database_migrations").upsert({ collection, completed: true, copied_count: count ?? 0 });
+}

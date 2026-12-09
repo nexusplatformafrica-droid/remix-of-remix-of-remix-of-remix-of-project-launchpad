@@ -250,6 +250,36 @@ function page<T>(items: T[], q: URLSearchParams) {
 
 async function library(lang: (typeof LANGS)[number], parts: string[], q: URLSearchParams, origin: string) {
   const [action, a, b] = parts;
+  if (lang === "luganda" && (!action || action === "list")) {
+    // Luganda comes live from the Narabox API (no database quota); uploaded
+    // Luganda titles are added on page 1 when the uploads library answers.
+    const kind = nbKind(q.get("kind") === "series" ? "tv-shows" : (q.get("kind") ?? "movies"));
+    const p = num(q.get("page"), 1, 1, 100_000);
+    const per = num(q.get("per_page"), 50, 1, 100);
+    const [nb, up] = await Promise.allSettled([
+      readNarabox(`${kind}?page=${p}&per_page=${per}&sort=latest&order=desc`),
+      p === 1 ? uploads() : Promise.resolve([] as LuoTitle[]),
+    ]);
+    if (nb.status === "rejected" && up.status === "rejected") throw nb.reason;
+    const nbItems = nb.status === "fulfilled" ? (nb.value.data as NaraboxItem[]).map((i) => ({
+      ...narabox(i, kind, origin), language: "luganda",
+      detailUrl: `${origin}/api/public/v1/luganda/narabox/${kind}/${i.id}`,
+    })) : [];
+    const wantSeries = kind === "tv-shows";
+    const upItems = up.status === "fulfilled"
+      ? up.value.filter((t) => t.language === "luganda" && (t.kind === "series") === wantSeries).map((t) => ({
+          ...upload(t, origin), detailUrl: `${origin}/api/public/v1/luganda/title/${t.id}`,
+        }))
+      : [];
+    const meta = nb.status === "fulfilled" ? nb.value.meta : null;
+    return json({
+      items: [...upItems, ...nbItems],
+      page: p,
+      perPage: per,
+      total: (meta?.total ?? 0) + upItems.length,
+      lastPage: meta?.last_page ?? 1,
+    }, 300);
+  }
   if (!action || action === "list") {
     const list = (await uploads()).filter((t) => t.language === lang);
     const term = (q.get("q") ?? "").toLowerCase().trim();
