@@ -90,8 +90,10 @@ export const Route = createFileRoute("/api/public/stream")({
         // Some file hosts refuse our server. For downloads, send the browser
         // straight to the host instead (it serves the file as an attachment).
         if (!upstream || [403, 429, 500, 502, 503, 504].includes(upstream.status)) {
-          await upstream?.body?.cancel();
-          if (filename || !upstream) {
+          // The host refused us: hand the player/download straight to the host.
+          // (Never reuse a cancelled body — that crashed with "ReadableStream is disturbed".)
+          await upstream?.body?.cancel().catch(() => {});
+          {
             return new Response(null, {
               status: 307,
               headers: {
