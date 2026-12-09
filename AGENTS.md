@@ -72,3 +72,5 @@ use the editor.
 - Whop payments are confirmed in the background on every page (`CardPaymentWatcher`) and redirect to the buyer's origin. Why: closed windows and Google/Apple returns must still activate.
 - Android app: see `mobile-app/AGENTS.md`.
 - Desktop app: see `electron/AGENTS.md`.
+
+- Browser build targets Safari 14 / iOS 14 (vite.config.ts build.target). Why: old iPads failed to load newer JS syntax; Firebase needs BigInt so lower is impossible.

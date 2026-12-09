@@ -18,6 +18,8 @@ export default defineConfig({
   // and every page returns the generic error screen in production.
   vite: {
     build: {
+      // Older iPads/iPhones (Safari 14+, iOS 14+) cannot parse newer JS syntax; compile down for them. Firebase needs BigInt, so Safari 14 is the floor.
+      target: ["es2020", "safari14", "chrome87", "firefox78", "edge88"],
       rollupOptions: {
         output: {
           manualChunks(id: string) {
