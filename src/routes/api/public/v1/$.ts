@@ -312,13 +312,22 @@ async function protectedMedia(request: Request, origin: string, kind: "movie" | 
   for (const [key, value] of incoming.searchParams) {
     if (!["api_key", "token"].includes(key)) target.searchParams.append(key, value);
   }
-  const upstream = await fetch(target, {
-    headers: {
-      ...(request.headers.get("range") ? { range: request.headers.get("range")! } : {}),
-      ...(request.headers.get("if-range") ? { "if-range": request.headers.get("if-range")! } : {}),
-    },
-    signal: request.signal,
-  });
+  // Run the site's own media handler in-process: on Cloudflare a Worker
+  // fetching its own hostname fails with 522, which broke every API video link.
+  const mod =
+    kind === "movie"
+      ? await import("../movie")
+      : kind === "stream"
+        ? await import("../stream")
+        : await import("../subtitle");
+  const forwarded = new Headers();
+  for (const h of ["range", "if-range", "referer", "user-agent"]) {
+    const v = request.headers.get(h);
+    if (v) forwarded.set(h, v);
+  }
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const handler = (mod.Route.options as any).server.handlers.GET as (ctx: { request: Request }) => Promise<Response>;
+  const upstream = await handler({ request: new Request(target, { headers: forwarded, signal: request.signal }) });
   const headers = new Headers(upstream.headers);
   for (const [key, value] of Object.entries(cors)) headers.set(key, value);
   headers.set("cache-control", "private, no-store");
