@@ -56,6 +56,9 @@ export async function verifyDatabaseStaff(request: Request) {
   const who = await verifyUploader(request);
   if (!who) throw new Error("Please sign in again.");
   let assignedRole = "";
+  // The main admin never needs a role lookup, so a Firestore quota outage cannot block uploads.
+  const { isAdminEmail } = await import("./admin-identity");
+  if (isAdminEmail(who.email)) return { ...who, assignedRole: "admin" };
   if (await databaseReady("user_roles")) {
     const { data, error } = await databaseClient(true).from("firebase_user_roles").select("data").eq("user_id", who.uid).limit(50);
     if (error) throw new Error("Could not verify assigned access.");

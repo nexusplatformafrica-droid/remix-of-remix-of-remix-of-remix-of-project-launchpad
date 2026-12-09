@@ -52,7 +52,7 @@ export async function verifyUploader(request: Request): Promise<Uploader | null>
     const key = await crypto.subtle.importKey("jwk", jwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
     const valid = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, decode(encodedSignature), new TextEncoder().encode(`${encodedHeader}.${encodedClaims}`));
     if (!valid) return refuse("invalid sign-in");
-    return { uid: claims.sub, role: "admin", email: claims.email };
+    return { uid: claims.sub, role: "admin", email: claims.email_verified ? claims.email : undefined };
   } catch (e) {
     return refuse(`check error: ${String(e)}`);
   }
