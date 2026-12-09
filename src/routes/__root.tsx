@@ -108,6 +108,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { name: "theme-color", content: "#18191c" },
+      { name: "dmca-site-verification", content: "YVVrNitnektXNnBKdys5S1hPTWliQlFZckFEY3ZXZjRNbjNhbmk1WWp3QT01" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-title", content: "MOVIE MAX" },
       { title: "MOVIE MAX — Stream Movies and Series" },
