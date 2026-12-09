@@ -73,4 +73,3 @@ use the editor.
 - Android app: see `mobile-app/AGENTS.md`.
 - Desktop app: see `electron/AGENTS.md`.
 
-- Browser build targets Safari 14 / iOS 14 (vite.config.ts build.target). Why: old iPads failed to load newer JS syntax; Firebase needs BigInt so lower is impossible.
