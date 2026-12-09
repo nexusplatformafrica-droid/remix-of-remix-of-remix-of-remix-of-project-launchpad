@@ -1307,17 +1307,17 @@ export const MOVIEBOX_FILTERS = {
   sorts: ["ForYou", "Hottest", "Latest", "Rating"],
 };
 
-export async function fetchFiltered(opts: { type?: string; genre?: string; country?: string; year?: string; sort?: string; page?: number; perPage?: number }) {
+export async function fetchFiltered(opts: { type?: string | undefined; genre?: string | undefined; country?: string | undefined; year?: string | undefined; sort?: string | undefined; page?: number; perPage?: number }): Promise<{ items: CatalogItem[]; page: number; hasMore: boolean }> {
   const body: Record<string, unknown> = {
     page: opts.page ?? 1,
     perPage: opts.perPage ?? 24,
     channelId: MOVIEBOX_FILTERS.types[opts.type ?? "movie"] ?? 1,
     sort: opts.sort || "ForYou",
   };
-  if (opts.genre) body.genre = opts.genre;
-  if (opts.country) body.country = opts.country;
-  if (opts.year) body.year = opts.year;
+  if (opts.genre) body["genre"] = opts.genre;
+  if (opts.country) body["country"] = opts.country;
+  if (opts.year) body["year"] = opts.year;
   const data = await webRequest("POST", "/subject/filter", body);
   const items = (data?.items ?? []).map(toItem).filter((i: CatalogItem | null): i is CatalogItem => !!i?.poster);
-  return { items, page: Number(data?.pager?.page ?? body.page), hasMore: !!data?.pager?.hasMore };
+  return { items, page: Number(data?.pager?.page ?? body["page"]), hasMore: !!data?.pager?.hasMore };
 }
