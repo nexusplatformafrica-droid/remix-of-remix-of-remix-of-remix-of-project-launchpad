@@ -4,6 +4,10 @@ MovieBox's movie file server refuses every request from Cloudflare's network, so
 movie bytes, subtitles and catalog calls go through this relay. Netlify Edge runs
 on Deno's network, which the file server accepts.
 
+This version returns media headers immediately, streams the body without buffering,
+preserves Range/If-Range and MovieBox's unlocked-quality headers, and cancels upstream
+transfers when a viewer disconnects. It never truncates a movie or swaps resources.
+
 ## Deploy (about a minute, no build, no dependencies)
 
 1. Open <https://app.netlify.com/drop>

@@ -1,13 +1,15 @@
 import { getMovieRelay, relayRequestUrl } from "@/lib/movie-relay";
 import { isWorkerd, socketFetch } from "@/lib/socket-fetch";
+import {
+  convertSubtitle,
+  decodeSubtitle,
+  requestedSubtitleFormat,
+  subtitleAttachmentName,
+  subtitleMimeType,
+} from "@/lib/subtitles";
 import { createFileRoute } from "@tanstack/react-router";
 
 const ALLOWED_HOSTS = [".aoneroom.com", ".hakunaymatata.com", ".inmoviebox.com"];
-
-function srtToVtt(input: string) {
-  if (input.trimStart().startsWith("WEBVTT")) return input;
-  return `WEBVTT\n\n${input.replace(/\r/g, "").replace(/(\d{2}:\d{2}:\d{2}),(\d{3})/g, "$1.$2")}`;
-}
 
 export const Route = createFileRoute("/api/public/subtitle")({
   server: {
@@ -16,6 +18,7 @@ export const Route = createFileRoute("/api/public/subtitle")({
         const params = new URL(request.url).searchParams;
         const target = params.get("url");
         const filename = params.get("dl");
+        const format = requestedSubtitleFormat(params.get("format"), filename);
         if (!target) return new Response("Missing url", { status: 400 });
 
         let parsed: URL;
@@ -31,25 +34,31 @@ export const Route = createFileRoute("/api/public/subtitle")({
         let upstream = isWorkerd()
           ? await socketFetch(parsed.toString(), { headers: { "user-agent": "Mozilla/5.0" } }).catch(() => null)
           : null;
-        if (!upstream?.ok) upstream = await fetch(parsed.toString()).catch(() => null);
+        if (!upstream?.ok) upstream = await fetch(parsed.toString(), { signal: request.signal }).catch(() => null);
         // MovieBox's CDN refuses some hosting networks; retry through the movie relay.
         if (!upstream?.ok) {
           upstream = await fetch(relayRequestUrl(await getMovieRelay(), parsed.toString()), {
             headers: { "user-agent": "Mozilla/5.0" },
+            signal: request.signal,
           }).catch(() => null);
         }
         if (!upstream?.ok) return new Response("Subtitle unavailable", { status: 502 });
 
-        return new Response(srtToVtt(await upstream.text()), {
+        const bytes = await upstream.arrayBuffer();
+        const text = decodeSubtitle(bytes, upstream.headers.get("content-type"));
+        const sourceIsVtt = /^WEBVTT(?:\s|$)/.test(text.replace(/^\uFEFF/, "").trimStart());
+        // An original SRT download stays byte-for-byte identical to MovieBox's
+        // file, including its legacy encoding. Only conversions are re-encoded.
+        const keepOriginalSrt = format === "srt" && !sourceIsVtt;
+        const body = keepOriginalSrt ? bytes : convertSubtitle(text, format);
+
+        return new Response(body, {
           headers: {
-            "content-type": "text/vtt; charset=utf-8",
+            "content-type": keepOriginalSrt ? "application/x-subrip" : subtitleMimeType(format),
             "cache-control": "public, max-age=3600",
+            "x-content-type-options": "nosniff",
             ...(filename
-              ? {
-                  "content-disposition": `attachment; filename="${filename
-                    .replace(/[^\w.\- ]+/g, "_")
-                    .slice(0, 120)}"`,
-                }
+              ? { "content-disposition": `attachment; filename="${subtitleAttachmentName(filename, format)}"` }
               : {}),
           },
         });

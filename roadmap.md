@@ -1,5 +1,8 @@
 # Tasks
 
+- [x] Optimize the Netlify movie relay for immediate streaming, preserve exact MovieBox headers/Range behavior, and package a fresh deployable ZIP.
+- [x] Add accurate SRT and VTT conversion, both subtitle download choices in the site and developer API, and verify real downloads.
+
 - [ ] Repair developer poster delivery on independent deployments and show Google's detected-account sign-in button; verify image and chooser.
 
 - [x] Point the site at `https://dapper-salmiakki-83a2e1.netlify.app`; the pre-save check now uses the entered address throughout, and a real movie streamed successfully through it.

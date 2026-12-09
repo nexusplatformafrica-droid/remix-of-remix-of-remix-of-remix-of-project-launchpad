@@ -7,7 +7,7 @@ import {
   mediaDownloadUrl,
   mediaProbeUrl,
   startBrowserDownload,
-  subtitleUrl,
+  subtitleDownloadUrl,
 } from "@/lib/download";
 import { useSubscription } from "@/hooks/useSubscription";
 import { toast } from "sonner";
@@ -32,7 +32,7 @@ const LANGUAGE_FIXES: Record<string, string> = { in_id: "id", fil: "fil", zh_cn:
 
 /** "en" → "English", "in_id" → "Indonesian"; already-full names pass through. */
 function languageName(label: string) {
-  const raw = label.trim();
+  const raw = label.trim() || "Subtitle";
   const key = raw.toLowerCase();
   const code = (LANGUAGE_FIXES[key] ?? key).replace(/_/g, "-");
   if (!/^[a-z]{2,3}(-[a-z0-9]{2,4})?$/i.test(code)) return raw;
@@ -249,24 +249,33 @@ export function DownloadDialog({
             <p className="mt-2 text-xs text-muted-foreground">No downloadable file available.</p>
           )}
 
-          <p className="mt-5 text-sm font-semibold text-foreground">Subtitle file</p>
+          <p className="mt-5 text-sm font-semibold text-foreground">Subtitle files</p>
           {captions.length ? (
-            <div className="mt-2 grid grid-cols-3 gap-3">
+            <div className="mt-2 space-y-2">
               {captions.map((caption) => (
-                <a
+                <div
                   key={caption.label + caption.url}
-                  href="#"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    if (!subscribed) return guard(e);
-                    browserDownload(
-                      `${subtitleUrl(caption.url)}&dl=${encodeURIComponent(`${baseName}.${languageName(caption.label)}.vtt`)}`,
-                    );
-                  }}
-                  className={`${tile} text-sm font-semibold text-foreground`}
+                  className="flex items-center gap-2 rounded-lg bg-muted/60 p-2"
                 >
-                  <span className="truncate">{languageName(caption.label)}</span>
-                </a>
+                  <span className="min-w-0 flex-1 truncate px-2 text-sm font-semibold text-foreground">
+                    {languageName(caption.label)}
+                  </span>
+                  {(["srt", "vtt"] as const).map((format) => (
+                    <a
+                      key={format}
+                      href={subtitleDownloadUrl(caption.url, `${baseName}.${languageName(caption.label)}`, format)}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        if (!subscribed) return guard(e);
+                        browserDownload(subtitleDownloadUrl(caption.url, `${baseName}.${languageName(caption.label)}`, format));
+                      }}
+                      className="inline-flex h-9 min-w-14 items-center justify-center rounded-md border border-border bg-card px-3 text-xs font-bold uppercase text-foreground transition hover:bg-muted"
+                      aria-label={`Download ${languageName(caption.label)} subtitles as ${format.toUpperCase()}`}
+                    >
+                      {format}
+                    </a>
+                  ))}
+                </div>
               ))}
             </div>
           ) : (

@@ -23,9 +23,11 @@ export function proxiedStreamUrl(url: string) {
   return `/api/public/stream?url=${encodeURIComponent(url)}`;
 }
 
-/** Route provider subtitles through our SRT→VTT proxy (a few KB only). */
-export function subtitleUrl(url: string) {
-  return `/api/public/subtitle?url=${encodeURIComponent(url)}`;
+/** Route provider subtitles through our converter; VTT remains the player default. */
+export function subtitleUrl(url: string, format: "srt" | "vtt" = "vtt") {
+  const params = new URLSearchParams({ url });
+  if (format === "srt") params.set("format", format);
+  return `/api/public/subtitle?${params.toString()}`;
 }
 
 const slug = (text: string) =>
@@ -73,9 +75,10 @@ export function mediaDownloadName(filename: string) {
   return `${slug(filename)}.mp4`;
 }
 
-/** Force-download a subtitle (converted to .vtt) through our proxy. */
-export function subtitleDownloadUrl(url: string, filename: string) {
-  return `/api/public/subtitle?url=${encodeURIComponent(url)}&dl=${encodeURIComponent(`${slug(filename)}.vtt`)}`;
+/** Force-download the same subtitle as SubRip (.srt) or WebVTT (.vtt). */
+export function subtitleDownloadUrl(url: string, filename: string, format: "srt" | "vtt" = "vtt") {
+  const params = new URLSearchParams({ url, format, dl: `${slug(filename)}.${format}` });
+  return `/api/public/subtitle?${params.toString()}`;
 }
 
 /** Metadata probe (file size/type) through our proxy — headers only. */
@@ -162,9 +165,9 @@ export async function startAuthorizedBrowserDownload(
   await startWorkerDownload(url, mediaDownloadName(filename), knownSize);
 }
 
-/** Native browser-manager download of a subtitle file. */
-export async function startSubtitleDownload(url: string, filename: string) {
-  await startWorkerDownload(subtitleDownloadUrl(url, filename), `${slug(filename)}.vtt`);
+/** Native browser-manager download of a subtitle file in either supported format. */
+export async function startSubtitleDownload(url: string, filename: string, format: "srt" | "vtt" = "vtt") {
+  await startWorkerDownload(subtitleDownloadUrl(url, filename, format), `${slug(filename)}.${format}`);
 }
 
 export { downloadCatalogFile } from "@/lib/catalog-download-manager";

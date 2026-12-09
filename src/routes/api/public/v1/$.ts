@@ -82,11 +82,19 @@ function sourceLinks(origin: string, id: string, se: number, ep: number, title: 
     promo: s.promo,
     playUrl: `${origin}/api/public/v1/media/movie?${base}`,
     downloadUrl: `${origin}/api/public/v1/media/movie?${dl}`,
-    subtitles: s.captions.map((c) => ({
-      label: c.label,
-      url: `${origin}/api/public/v1/media/subtitle?url=${encodeURIComponent(c.url)}`,
-      downloadUrl: `${origin}/api/public/v1/media/subtitle?url=${encodeURIComponent(c.url)}&dl=${encodeURIComponent(`${fileName(title)}-${fileName(c.label)}.vtt`)}`,
-    })),
+    subtitles: s.captions.map((c) => {
+      const base = `${origin}/api/public/v1/media/subtitle?url=${encodeURIComponent(c.url)}`;
+      const name = `${fileName(title)}-${fileName(c.label)}`;
+      const vttDownloadUrl = `${base}&format=vtt&dl=${encodeURIComponent(`${name}.vtt`)}`;
+      const srtDownloadUrl = `${base}&format=srt&dl=${encodeURIComponent(`${name}.srt`)}`;
+      return {
+        label: c.label,
+        url: base,
+        downloadUrl: vttDownloadUrl,
+        vttDownloadUrl,
+        srtDownloadUrl,
+      };
+    }),
   };
 }
 

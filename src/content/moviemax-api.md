@@ -255,7 +255,7 @@ Full details of one title. `{id}` may be the numeric id or a MOVIE MAX watch lin
 
 **GET `/api/public/v1/moviebox/sources/{id}?se={season}&ep={episode}`**
 
-Every available quality of the full movie or episode, best first. Each one carries ready-to-use links on {{HOST}}: `playUrl` for a video player, `downloadUrl` to save the file, and subtitle links (converted to WebVTT). For movies leave `se`/`ep` out; for series pass both.
+Every available quality of the full movie or episode, best first. Each one carries ready-to-use links on {{HOST}}: `playUrl` for a video player, `downloadUrl` to save the file, and subtitle links. Player `url` is WebVTT; `vttDownloadUrl` and `srtDownloadUrl` download either format. For movies leave `se`/`ep` out; for series pass both.
 
 | Parameter | Where | Required | Description |
 |---|---|---|---|
@@ -274,8 +274,10 @@ GET {{ORIGIN}}/api/public/v1/moviebox/sources/2190807691784770592?se=1&ep=1
   "playUrl": "{{ORIGIN}}/api/public/movie?subjectId=...&se=1&ep=1&resourceId=...&res=1080&detailPath=...",
   "downloadUrl": "{{ORIGIN}}/api/public/movie?...&dl=Lucifer-S1E1-1080p.mp4",
   "subtitles": [ { "label": "English",
-                   "url": "{{ORIGIN}}/api/public/subtitle?url=...",
-                   "downloadUrl": "{{ORIGIN}}/api/public/subtitle?url=...&dl=Lucifer-English.vtt" } ]
+                   "url": "{{ORIGIN}}/api/public/v1/media/subtitle?url=...",
+                   "downloadUrl": "{{ORIGIN}}/api/public/v1/media/subtitle?url=...&format=vtt&dl=Lucifer-English.vtt",
+                   "vttDownloadUrl": "{{ORIGIN}}/api/public/v1/media/subtitle?url=...&format=vtt&dl=Lucifer-English.vtt",
+                   "srtDownloadUrl": "{{ORIGIN}}/api/public/v1/media/subtitle?url=...&format=srt&dl=Lucifer-English.srt" } ]
 }, { "resolution": 720, ... }, { "resolution": 480, ... } ] }
 ```
 
@@ -425,7 +427,7 @@ You never build these links yourself — copy them from the answers above. They 
 |---|---|---|
 | `/api/public/movie?...` | English (MovieBox) play & download | Supports seeking (Range requests). `&dl=name.mp4` makes the browser download it. |
 | `/api/public/stream?url=...` | Luganda VJ, Luo, Teso play & download | Supports seeking. `&dl=name.mp4` downloads. `&probe=1` returns `{ size, type }` without downloading. |
-| `/api/public/subtitle?url=...` | MovieBox subtitles | Always returned as WebVTT (works in the HTML `<track>` tag). `&dl=` downloads. |
+| `/api/public/subtitle?url=...` | MovieBox subtitles | Defaults to WebVTT for HTML `<track>`. Add `&format=srt` for SubRip or `&format=vtt` for WebVTT; `&dl=name.srt` / `&dl=name.vtt` downloads the selected format. |
 
 ## 7.1 HTML player example
 
