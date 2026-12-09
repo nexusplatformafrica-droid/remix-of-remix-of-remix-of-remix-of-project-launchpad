@@ -137,6 +137,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://pbcdn.aoneroom.com", crossOrigin: "anonymous" },
       { rel: "dns-prefetch", href: "https://pbcdn.aoneroom.com" },
     ],
+    scripts: [
+      // DMCA badge helper: turns the footer's .dmca-badge link into DMCA's own
+      // protection-status popup. Loaded site-wide because the footer is SSR'd.
+      { src: "https://images.dmca.com/Badges/DMCABadgeHelper.min.js" },
+    ],
   }),
 
   shellComponent: RootShell,

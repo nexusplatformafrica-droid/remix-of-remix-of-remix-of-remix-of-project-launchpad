@@ -8,6 +8,12 @@ const PRODUCT_HUNT_URL =
 const PRODUCT_HUNT_BADGE =
   "https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1346371&theme=light&t=1796549162482";
 
+/* DMCA.com protection badge — embed code supplied by the owner. */
+const DMCA_STATUS_URL =
+  "https://www.dmca.com/Protection/Status.aspx?ID=00568fdc-2276-4fb2-a733-7191af1c84ad";
+const DMCA_BADGE =
+  "https://images.dmca.com/Badges/DMCA_logo-grn-btn100w.png?ID=00568fdc-2276-4fb2-a733-7191af1c84ad";
+
 /** Brand paths kept inline so the icons render on every host without external links. */
 const SOCIALS: Array<{ label: string; href: string; path: string }> = [
   {
@@ -174,6 +180,31 @@ export function SiteFooter() {
                   className="block h-[54px] w-[250px] max-w-full"
                 />
               </a>
+            </div>
+
+            <div className="mt-4 flex flex-wrap items-center gap-3">
+              <a
+                href={DMCA_STATUS_URL}
+                title="DMCA.com Protection Status"
+                className="dmca-badge inline-flex rounded-xl border border-border/70 bg-background/80 p-2 transition hover:border-brand/50 hover:brightness-110"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <img
+                  src={DMCA_BADGE}
+                  alt="DMCA.com Protection Status"
+                  width={100}
+                  height={36}
+                  loading="lazy"
+                  decoding="async"
+                  className="block h-9 w-[100px]"
+                />
+              </a>
+              <span className="text-[11px] leading-4 text-muted-foreground">
+                Protected &amp; monitored
+                <br />
+                by DMCA.com
+              </span>
             </div>
           </div>
 
